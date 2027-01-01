@@ -1,0 +1,733 @@
+\documentclass[11pt]{amsart}
+\usepackage{amssymb}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{newunicodechar}
+\newunicodechar{α}{\ensuremath{\alpha}}
+\usepackage{microtype,enumitem,booktabs}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks,pdfauthor={}]{hyperref}
+\newtheorem{lemma}{Lemma}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\theoremstyle{definition}
+\newtheorem*{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\setlist[enumerate,1]{label=\textup{(\arabic*)},leftmargin=2.2em}
+\numberwithin{equation}{section}
+\emergencystretch=1.5em
+
+\newcommand{\E}{\mathbb E}
+\newcommand{\Pro}{\mathbb P}
+\newcommand{\SC}{\operatorname{SC}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\abv}{\succ}
+\newcommand{\weakly}{\succeq}
+\newcommand{\lean}[1]{{\small\texttt{\detokenize{#1}}}}
+
+\title{Two equally likely candidates beat metric distortion 3}
+\thanks{GPT-6.3 Astra of OpenAI found the proof of Theorem~\ref{thm:main} on paper and wrote the formal statements. Claude Opus 5.6 of Anthropic checked the proof on paper, wrote the formal proofs in Lean, and wrote this paper. The proofs of the two main theorems have been checked in Lean.}
+\date{December 2026}
+\subjclass[2020]{Primary 91B14; Secondary 91B12, 68W25}
+\keywords{metric distortion, social choice, bounded randomness, plurality veto, undominated sets}
+
+\begin{document}
+
+\begin{abstract}
+There is a constant $\eps>0$ such that in every election we can choose two candidates, possibly equal, from the rankings alone so that a fair coin between them has metric distortion at most $3-\eps$. Cai, Gao, Ramakrishnan and Wang (2026) conjectured this. Seddighin and Seddighin (arXiv:2611.39974) proved it for two candidates whose probabilities may differ, and Jia and Peng (2026) proved it for $164$ equally likely candidates, counted with repetition. A single candidate cannot guarantee less than $3$. We also show that a fair coin between two candidates cannot guarantee less than $8/3$. For the proof of the first theorem we assume that every pair is bad for some metric. A veto argument then gives one candidate that satisfies the usual plurality inequalities for all sets of candidates with a surplus, up to a small error. A descent through further candidates contradicts a bound on undominated pairs. The proof gives $\eps=2^{-186}$, and we did not optimize this value. The best constant between $8/3$ and $3$ is open, and we do not know a simple rule that finds the pair. Both theorems are formalized in Lean~4 with Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+In the metric distortion problem, voters and candidates are points of a metric space, and a voter prefers candidates that are closer. We see how every voter ranks the candidates, but not the distances. We want to choose a candidate whose average distance to the voters is not much larger than the smallest possible. The \emph{distortion} of a choice, which may be random, is the smallest number $\alpha\ge1$ such that, for all metrics that fit the rankings, its expected average distance is at most $\alpha$ times the average distance of every candidate. It is infinite if there is no such number. Anshelevich, Bhardwaj and Postl \cite{ABP} introduced this problem and showed that no deterministic rule has distortion below $3$. Gkatzelis, Halpern and Shah \cite{GHS} proved that $3$ can be reached. Rules that choose a candidate at random can do better \cite{CRWW}. The best bound that we know is $2.1248$ \cite{CFHRWY}, and no random rule has distortion below $2.112$ \cite{CR}.
+
+Cai, Gao, Ramakrishnan and Wang \cite{CGRW} ask how little randomness is needed. Their rule makes a list of candidates, whose length is bounded by a constant, and then chooses an entry of the list uniformly at random. It has distortion below $3$ by a fixed amount. They write: ``we conjecture that $N=2$ suffices to break the barrier of~$3$'' \cite[Concluding Thoughts]{CGRW}, where $N$ is the length of the list. We prove this conjecture. Since a list of length $1$ is a deterministic rule, $N=2$ is the smallest possible length.
+
+\subsection*{Results}
+An \emph{election} consists of a finite nonempty set $C$ of candidates, a finite nonempty set $V$ of voters, and for every voter $v$ a strict ranking $\abv_v$ of the candidates. A pseudometric $d$ on the disjoint union of $V$ and $C$ is \emph{consistent} with the election if $d(v,i)\le d(v,j)$ whenever $i\abv_v j$. So a voter may have the same distance to different candidates. The \emph{social cost} of a candidate $c$ is the average distance to the voters,
+\[
+\SC_d(c)=\frac1{|V|}\sum_{v\in V}d(v,c).
+\]
+We write $\Pro$ and $\E$ for probabilities and expectations over a uniformly random voter. In Sections~\ref{sec:cert}--\ref{sec:contradiction} we also allow voters with different weights.
+
+\begin{maintheorem}\label{thm:main}
+There is a constant $\eps>0$ such that every election has two candidates $a$ and $b$, possibly equal, with
+\[
+\tfrac12\SC_d(a)+\tfrac12\SC_d(b)\le(3-\eps)\,\SC_d(c)
+\]
+for every consistent pseudometric $d$ and every candidate $c$.
+\end{maintheorem}
+
+The candidates $a$ and $b$ are chosen before the pseudometric, so they depend only on the rankings. The proof gives $\eps=2^{-186}$.
+
+\begin{maintheorem}\label{thm:lower}
+For every $\eps>0$ there is an election in which no two candidates $a$ and $b$, equal or not, satisfy
+\[
+\tfrac12\SC_d(a)+\tfrac12\SC_d(b)\le\bigl(\tfrac83-\eps\bigr)\SC_d(c)
+\]
+for every consistent pseudometric $d$ and every candidate $c$.
+\end{maintheorem}
+
+\subsection*{Earlier work}
+As far as we know, Seddighin and Seddighin \cite{SS} were the first to get below distortion $3$ with two candidates. They proved that every election has a lottery over two candidates with distortion at most $3$ minus a fixed positive amount, and that a best such lottery can be computed in polynomial time. Their theorem allows the probabilities of the two candidates to depend on the election. They write: ``The uniform version of the conjecture remains open'' \cite[Section~1]{SS}. Theorem~\ref{thm:main} is this uniform version. For lists of equally likely candidates, Jia and Peng \cite[Theorem~1.3]{JP} showed that length $164$ suffices, where a candidate may occur several times.
+
+For two candidates with arbitrary probabilities, Cai, Gao, Ramakrishnan and Wang \cite[Concluding Thoughts]{CGRW} observed that no bound below $7/3$ is possible. They combine a theorem of Peters \cite[Corollary~7]{Peters} with a lower bound for undominated sets that they credit to Zbarsky. Our cyclic elections in Section~\ref{sec:lower} give $23/9\approx2.556$ for arbitrary probabilities. For the fair coin, Theorem~\ref{thm:lower} gives $8/3$.
+
+Our work started from the question that \cite{SS} leaves open, and the two proofs have much in common.
+\begin{itemize}[leftmargin=1.8em]
+\item Both assume that every lottery of the given kind is bad for some metric. Different lotteries can have different metrics, and only statements about the rankings are carried from one metric to the next.
+\item Both compare, for every set $S$ of candidates, the share of voters who rank $c$ at least as high as some member of $S$ with the share of voters whose first choice is in $S$. The difference is called the slack of a cut in \cite[Section~2]{SS}. Both integrate these inequalities over distance thresholds and use that, for well-chosen candidates, the integrated bounds are almost equalities in a bad metric \cite[Lemmas~6.1 and~6.2]{SS}. The distances that occur here also define the biased metrics of Charikar and Ramakrishnan \cite{CR}.
+\item Both use weighted versions of the continuous veto process of Kizilkaya and Kempe \cite{KK1,KK2}. The first part of our proof of Lemma~\ref{lem:strong} resembles the coupled veto process in \cite[Section~7]{SS}: in both, the inequality for the pair has an extra term that measures how much the two candidates disagree.
+\item Both have a repair lemma that uses veto to replace a candidate by one with better inequalities. The one in \cite[Lemma~3.7]{SS} finds a member of a given set $S$. Lemma~\ref{lem:repair} allows a small set of further candidates, and controls for how many voters the new candidate is below all of~$S$.
+\item Both combine a pair that no candidate beats too often with a bad metric and repair \cite[Sections~6 and~8]{SS}. Our Lemma~\ref{lem:undominated} is the case of zero penalties in \cite[Lemma~6.3]{SS}, with almost the same proof. It is a short argument in the spirit of the proof of Charikar, Lassota, Ramakrishnan, Vetta and Wang \cite{CLRVW}, whose Theorem~1 gives a better share than our $5/6$.
+\end{itemize}
+The two descents are different. Seddighin and Seddighin construct fuzzy blocks, which are nested groups of candidates, and reduce the plurality share of the innermost group by a fixed amount in every step. The probabilities of their two candidates come from the errors in the inequalities of the candidates, or from the coupled veto process. If one changes the probabilities of a good lottery to $\frac12$, the distortion can rise to $3$ or more. We give an example in Section~\ref{sec:lower}. So we work with equal probabilities from the beginning. We first find a single candidate $e$ for which, in the comparison of the second item, the first share exceeds the second share $q$ by a constant times $\min\{q,1-q\}$, up to a tiny error (Lemmas~\ref{lem:pair} and~\ref{lem:strong}). We then keep $e$ fixed and use the bad metrics of the pairs $\{e,f\}$ to move from one candidate $f$ to another. We can bound the number of moves only by the number of candidates, so we cannot add up what is lost in the single moves. Instead we compare every new candidate directly with all earlier ones (Lemmas~\ref{lem:transition} and~\ref{lem:descent}).
+
+\subsection*{Remarks}
+Theorem~\ref{thm:main} also holds, with the same $\eps$, if the voters form a probability distribution on the finite set of rankings. The proof in Sections~\ref{sec:cert}--\ref{sec:contradiction} applies to voters with weights, and the social cost is then the weighted average. If voters with the same ranking have different positions, we replace them by one voter with their total weight, whose distance to each candidate is the weighted average of their distances. Rankings of weight zero can be left out. This changes no social cost. The inequalities that we use in the proof of Lemma~\ref{lem:cert} remain true, because they are linear in these distances.
+
+For a given pair $a,b$, the distortion of the fair coin is the largest value of $|C|$ linear programs of polynomial size, where the value of an unbounded program is infinite \cite[Observation~9.1]{SS}. So a best pair can be found in polynomial time by trying all pairs. The proof below does not give a simpler method.
+
+Voting rules are also used to combine rankings of the answers of AI systems, but we do not know whether distances in a metric space describe the costs there, and we make no claim about this use.
+
+\subsection*{Open questions}
+What is the smallest constant that can replace $3-\eps$ in Theorem~\ref{thm:main}? It lies between $8/3$ and $3-2^{-186}$ by our theorems, and it is not $8/3$: in Section~\ref{sec:lower} we describe an election that gives the slightly larger number $1792/671\approx2.6706$. This election is not part of the formal proof. Is there a simple rule that finds a pair as in Theorem~\ref{thm:main}, or an algorithm that is much faster than solving a linear program for every pair and every candidate~$c$? For arbitrary probabilities, \cite[Section~10]{SS} asks similar questions.
+
+\section{The idea of the proof}\label{sec:idea}
+
+Fix a small $\eps>0$, and suppose that there is an election in which no pair has distortion at most $3-\eps$. Then every pair of candidates has a \emph{bad} metric, in which the pair costs more than $3-\eps$ times the optimum. The argument uses many of these metrics. What we learn from one of them and keep is always a statement about the rankings.
+
+\smallskip\noindent\textbf{Bad metrics leave little room.}
+Take a metric with optimal candidate $o$, scaled so that $o$ has cost $1$. (Section~\ref{sec:contradiction} also treats cost $0$.) Let $x_c$ be half the distance from $o$ to $c$. For a voter $v$, let $u_v(c)$ be the smallest $x_j$ among the candidates $j$ that $v$ ranks at $c$ or below. The triangle inequality gives $\SC(c)\le1+2\E u(c)$, so in a bad metric $\E u(a)+\E u(b)>2-\eps$. We say that $c$ \emph{reaches} a set $S$ on a ballot if $c$ is ranked at least as high as some member of $S$. The veto process finds a candidate $c$ that reaches every set $S$ with probability at least $q(S)$, the share of voters whose first choice is in $S$. Integrating these inequalities over the sets $S=\{j:x_j<z\}$ gives $\E u(c)\le1$. If the candidates of a pair satisfy inequalities of this kind, then $\E u(a)+\E u(b)$ is at most about $2$, and in a bad metric the integrated inequalities are almost equalities.
+
+\smallskip\noindent\textbf{A candidate with a surplus.}
+Lemmas~\ref{lem:pair} and~\ref{lem:strong} use this. We run the veto process for three quarters of the time and choose $a,b$ well among the candidates that are left. For every set $S$, the probability that $a$ or $b$ reaches $S$ is then at least $q(S)$ plus a constant times $\min\{q(S),1-q(S)\}$. The veto process also gives an integrated bound for $u(a)$ and $u(b)$ in which the larger of the two numbers has more weight than the smaller one. So in the bad metric of this pair, the smaller number has expectation close to $1$. Together with the surplus, this shows that $u(a)=0$ or $u(b)=0$ holds for almost no voter. So the optimal candidate $e$ is above both $a$ and $b$ for almost all voters, and $e$ alone has the surplus, up to a tiny error.
+
+\smallskip\noindent\textbf{Superiors and repair.}
+Now let $a$ and $b$ be any two candidates that are rarely below $e$. They inherit the surplus, up to a small error. Then a similar argument gives a candidate $o$ that almost all voters rank above both $a$ and $b$ (Lemma~\ref{lem:superior}). By Lemma~\ref{lem:repair} we can replace $o$ by a candidate $f$ that is rarely below $o$ and again has good inequalities. For sets with $q(S)\le\frac18$ they have a surplus and no error. For sets with $q(S)\ge\frac78$ we have to allow an error $D$.
+
+\smallskip\noindent\textbf{How the contradiction arises.}
+Let $\mathcal T$ be the set of candidates that are rarely below $e$ and have a small error. By Lemma~\ref{lem:undominated} there are $a,b\in\mathcal T$ such that no member of $\mathcal T$ is above both for more than $5/6$ of the voters. Lemma~\ref{lem:superior} gives $o$ above both for almost all voters, and repair gives $f$, which is rarely below $o$. If $f$ is in $\mathcal T$, this is a contradiction. But repair alone gives bounds for $f$ that are too weak to show this.
+
+\smallskip\noindent\textbf{Reducing the error.}
+So we need to reduce the error without losing much in the comparison with $o$. The bad metric of the pair $\{e,f\}$ gives a new candidate $f'$ with an error $D'$ (Lemma~\ref{lem:transition}). Let $\Delta$ be $D-D'$ plus a tiny constant. Then $\Delta$ is positive, although the error may increase slightly, and $f$ is above $f'$ for a share of at most a constant times $\Delta$ of the voters. If $\Delta$ is much smaller than $D$, we know more. Let $i$ be any candidate that is above $f$ for a share of voters smaller than $D$ minus a constant times $\Delta$. Then $f'$ is above $i$, again except for a share of a constant times $\Delta$. We repeat this step. There may be very many steps with a tiny $\Delta$, and adding up their losses would give nothing. But by the last property we can compare the new candidate directly with every earlier one, so that only the loss of the last step counts. For the same reason the candidates are all different, and the process ends when the error is small enough. In Lemma~\ref{lem:descent} we choose the first candidate so that $\Delta$ is tiny in all these steps. One more step then gives a good comparison with $e$.
+
+\section{Certificates}\label{sec:cert}
+
+In Sections~\ref{sec:cert}--\ref{sec:contradiction} we fix an election. It is convenient to allow voters with different weights: $\mu$ is a probability measure on the finite set $V$. Probabilities $\Pro$ and expectations $\E$ now refer to a random voter $v$ with distribution $\mu$, and $\SC_d(c)=\E\,d(v,c)$. If all voters have the same weight, this is the definition of the introduction. For a real number $s$ let $s_+=\max\{s,0\}$. For a measure $\omega$ on $V$ we write $\omega(v)$ for the mass of $v$, and $\omega|_B$ for its restriction to $B\subseteq V$, without rescaling. We write $i\weakly_v j$ if $i=j$ or $i\abv_v j$. For candidates $c,i$ and a set $S\subseteq C$ let
+\begin{align*}
+q(S)&=\Pro[\text{the first choice of $v$ is in }S],\\
+p_c(S)&=\Pro[c\weakly_v j\text{ for some }j\in S],\\
+\rho(c,i)&=\Pro[i\abv_v c].
+\end{align*}
+So if $\rho(c,i)$ is small, $c$ is rarely below $i$.
+If $c\weakly_v j$ for some $j\in S$, we say that $c$ \emph{reaches} $S$ on the ballot of $v$. We have $p_c(S)=1$ if $c\in S$. Since $i\abv_v c$ implies $j\abv_v c$ or $i\abv_v j$,
+\begin{equation}\label{eq:triangle}
+\rho(c,i)\le\rho(c,j)+\rho(j,i),\qquad\rho(c,c)=0 .
+\end{equation}
+If $e\abv_v c$ does not hold, then $c\weakly_v e$, and $c$ reaches every set that $e$ reaches. So
+\begin{equation}\label{eq:inherit}
+p_c(S)\ge p_e(S)-\rho(c,e).
+\end{equation}
+Finally, let $\varphi(s)=\min\{s,1-s\}$.
+
+\begin{definition}
+A \emph{certificate} consists of a candidate $o$ and numbers $x_i\ge0$ $(i\in C)$ and $t_v$ $(v\in V)$ with $x_o=0$, $\E t_v\le1$ and
+\begin{equation}\label{eq:cert}
+x_i\le t_v+x_j\quad\text{whenever }i\weakly_v j .
+\end{equation}
+Given a certificate, let $u_v(c)=\min\{x_j:c\weakly_v j\}$.
+\end{definition}
+
+For $i=j$, \eqref{eq:cert} gives $t_v\ge0$. For $z\in\mathbb R$ let $S_z=\{i:x_i<z\}$. We write
+\[
+Q(z)=q(S_z),\qquad P_c(z)=p_c(S_z),\qquad T(z)=\Pro[t_v\ge z].
+\]
+
+\begin{lemma}\label{lem:cert}
+\begin{enumerate}
+\item Let $d$ be a consistent pseudometric, $o$ a candidate and $s>0$ with $\SC_d(o)\le s$. Then $x_i=d(i,o)/(2s)$ and $t_v=d(v,o)/s$ define a certificate, and $\SC_d(c)\le\SC_d(o)+2s\,\E u(c)$ for every candidate $c$.
+\item In every certificate, $u_v(c)<z$ if and only if $c$ reaches $S_z$ on the ballot of $v$. Hence $\Pro[u(c)<z]=P_c(z)$. If $X_v=x_i$ for the first choice $i$ of $v$, then $\Pro[X<z]=Q(z)$, $X_v\le t_v$, $\E X\le1$ and $T(z)\ge1-Q(z)$.
+\item In every certificate, $x_c-t_v\le u_v(c)\le x_c$, so $\E u(c)\le x_c\le1+\E u(c)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+If $i\weakly_v j$, then $d(i,o)\le d(i,v)+d(v,o)\le d(j,v)+d(v,o)\le 2d(v,o)+d(j,o)$. Dividing by $2s$ gives \eqref{eq:cert}, and $\E t_v=\SC_d(o)/s\le1$. Let $j$ attain the minimum in $u_v(c)$. Then $d(v,c)\le d(v,j)\le d(v,o)+d(o,j)=d(v,o)+2s\,u_v(c)$, and we average over $v$. This proves~(1).
+
+The first claim in (2) is clear from the definitions. Since the first choice of $v$ is weakly above $o$ and $x_o=0$, \eqref{eq:cert} gives $X_v\le t_v$. In (3), the lower bound is \eqref{eq:cert} for the candidate $j$ that attains the minimum, and the upper bound holds since $c\weakly_v c$.
+\end{proof}
+
+For a nonnegative random variable $Y$ on $V$ we have $\E Y=\int_0^\infty\Pro[Y\ge z]\,dz$. So for two such variables, $\E Y-\E Y'=\int_0^\infty(\Pro[Y'<z]-\Pro[Y<z])\,dz$. We use this for $X$ and $u(c)$.
+
+\begin{lemma}\label{lem:mean}
+Let $0\le\delta\le\frac14$, and let $c$ be a candidate with $p_c(S)\ge q(S)-\delta$ for all $S\subseteq C$. Then $x_c\le3$ and $\E u(c)\le1+3\delta$ in every certificate.
+\end{lemma}
+
+\begin{proof}
+If $z>x_c$, then $c\in S_z$ and $P_c(z)=1\ge Q(z)$. If $z\le x_c$, then $Q(z)-P_c(z)\le\delta$. So $\E u(c)-\E X\le\delta x_c$ and $\E u(c)\le1+\delta x_c$. Since $x_c\le1+\E u(c)$, we get $x_c\le2/(1-\delta)<3$, and then the second bound.
+\end{proof}
+
+\begin{lemma}\label{lem:zero}
+Fix a certificate. Let $0<\kappa$ and $\delta\ge0$, and let $Y$ be a nonnegative random variable whose function $F(z)=\Pro[Y<z]$ satisfies
+\begin{equation}\label{eq:zero}
+F(z)\ge Q(z)+\kappa\,\varphi(Q(z))-\delta\cdot1_{\{z\le3\}}\qquad(z>0).
+\end{equation}
+Then $\kappa\,\Pro[Y=0]\le(\kappa+1)(1-\E Y+3\delta)$.
+\end{lemma}
+
+\begin{proof}
+Let $p=\Pro[Y=0]$ and $G(z)=F(z)-Q(z)+\delta\cdot1_{\{z\le3\}}$. Then $G\ge\kappa\,\varphi(Q)\ge0$ and $F\le G+Q$ on $(0,\infty)$, and $\int_0^\infty G=\E X-\E Y+3\delta$. For $z>0$ we have $p\le F(z)$.
+
+Suppose first that $Q(1)\le\frac12$. For $0<z\le1$ we have $\varphi(Q(z))=Q(z)$, so $\kappa p\le\kappa F\le\kappa G+\kappa Q\le(\kappa+1)G$. We integrate over $(0,1]$ and use $\E X\le1$.
+
+Now suppose that $Q(1)>\frac12$. For $z>1$ we have $\varphi(Q(z))=1-Q(z)$, so $\kappa(1-Q)\le G\le(\kappa+1)G$. For $0<z\le1$ we have $p\le F\le G+Q$, so $\kappa(1-Q)\le\kappa G+\kappa(1-p)$. Integrating over $(0,\infty)$ gives
+\[
+\kappa\,\E X\le(\kappa+1)(\E X-\E Y+3\delta)+\kappa(1-p).
+\]
+So $\kappa p\le\kappa+\E X-(\kappa+1)(\E Y-3\delta)\le(\kappa+1)(1-\E Y+3\delta)$.
+\end{proof}
+
+The random variable in Lemma~\ref{lem:zero} may live on a larger probability space, since only its distribution matters.
+
+\section{Veto and matchings}
+
+Let $W$ be a nonempty set of candidates. A \emph{score} on $W$ is a nonnegative function $\sigma$ on $W$, and $\sigma(S)=\sum_{j\in S\cap W}\sigma(j)$. In the \emph{veto process}, every voter removes score from the candidate in $W$ that they rank lowest among those that are left, continuously and at a rate equal to the weight of the voter. When a candidate has no score left, it is deleted, unless the process stops at this time. The process goes back to Kizilkaya and Kempe \cite{KK1,KK2}.
+
+\begin{lemma}\label{lem:veto}
+Let $\omega$ be a nonnegative measure on $V$, $\sigma$ a score on $W$, and $\tau\ge0$ with $\tau\,\omega(V)\le\sigma(W)$. There are a score $\sigma'\le\sigma$ and a nonempty set $W'\subseteq W$ such that $\sigma'=0$ outside $W'$, $\sigma'(W)=\sigma(W)-\tau\,\omega(V)$ and, for every $S\subseteq C$,
+\[
+\sigma(S)-\sigma'(S)\le\tau\,\omega\{v:\text{there is }j\in S\text{ such that }c\weakly_v j\text{ for all }c\in W'\}.
+\]
+In particular, if $\omega(V)=\sigma(W)$, there is $c\in W$ with
+$\sigma(S)\le\omega\{v:c\weakly_v j\text{ for some }j\in S\}$ for every $S\subseteq C$.
+\end{lemma}
+
+\begin{proof}
+If $\tau\,\omega(V)=0$, take $\sigma'=\sigma$ and $W'=W$. Otherwise run the veto process for time $\tau$. There are finitely many deletions. The total score falls at rate $\omega(V)$ and is at least $\tau\,\omega(V)$ at the beginning, so it is positive before time $\tau$, and the last candidate is not deleted. Let $\sigma'$ be the remaining score and $W'$ the set of candidates that are left. If $v$ removes score from $j$, then all candidates that are left at this time are weakly above $j$, and these include $W'$. This gives the first claim. For the second, take $\tau=1$. Then $\sigma'=0$, and any $c\in W'$ works.
+\end{proof}
+
+We also need Hall's theorem with weights.
+
+\begin{lemma}\label{lem:hall}
+Let $G\subseteq V\times C$, let $\omega$ be a nonnegative measure on $V$ and $\sigma$ a score on $C$ such that $\sigma(S)\le\omega\{v:(v,j)\in G\text{ for some }j\in S\}$ for every $S\subseteq C$. Then there is a nonnegative function $\pi$ on $V\times C$ that vanishes outside $G$ with $\sum_j\pi(v,j)\le\omega(v)$ for all $v$ and $\sum_v\pi(v,j)=\sigma(j)$ for all~$j$.
+\end{lemma}
+
+\begin{proof}
+This is the max-flow min-cut theorem for the network with edges of capacity $\sigma(j)$ from a source to every candidate $j$, edges of infinite capacity from $j$ to $v$ for $(v,j)\in G$, and edges of capacity $\omega(v)$ from every voter $v$ to a sink.
+\end{proof}
+
+The next lemma is about an arbitrary probability distribution $R$ on $C$, which has nothing to do with the plurality scores.
+
+\begin{lemma}\label{lem:pair}
+Let $R$ be a probability distribution on $C$. There are candidates $a,b$ with $R(a),R(b)>0$ such that, for every $S\subseteq C$,
+\[
+\Pro[a\text{ or }b\text{ reaches }S]\ge R(S)+\tfrac1{128}\,\varphi(R(S)).
+\]
+\end{lemma}
+
+\begin{proof}
+\emph{The candidate $a$.} For a voter $v$ let $R_v(c)=R(\{j:j\abv_v c\})$, and let $f(c)=\E(\frac18-R_v(c))_+$. Let $a$ maximize $f$ among the candidates with $R(c)>0$, and let $H=\{v:R_v(a)<\frac18\}$. For a fixed voter, the numbers $R_v(c)$ are the left endpoints of consecutive intervals of lengths $R(c)$ that fill $[0,1]$. Since $y\mapsto(\frac18-y)_+$ is decreasing,
+\[
+\sum_cR(c)\bigl(\tfrac18-R_v(c)\bigr)_+\ge\int_0^1\bigl(\tfrac18-y\bigr)_+dy=\tfrac1{128}.
+\]
+So $f(a)\ge\frac1{128}$, and since the integrand is at most $\frac18$ and vanishes outside $H$, $\mu(H)\ge\frac1{16}$.
+
+Let $S\subseteq C$ and $s=R(S)$. We show that
+\begin{equation}\label{eq:high}
+\Pro[v\in H\text{ and }a\text{ reaches }S]\ge\tfrac s{20}.
+\end{equation}
+Let $s>0$. We compare $f(c)$ with $f(a)$, averaged over $c\in S$ with weights $R(c)/s$. Suppose that $v\in H$ and $a$ does not reach $S$. Then all of $S$ is above $a$, and $R_v(a)-R_v(c)$ is at least the total weight of the members of $S$ that are weakly below $c$. The average of this over $c$ is at least $\frac1s\cdot\frac{s^2}2=\frac s2$, because for any two members of $S$ one is weakly below the other. If $v\in H$ and $a$ reaches $S$, the integrand of $f$ falls by at most $\frac18$, and outside $H$ it does not fall. Since the average of $f(c)-f(a)$ is at most $0$, writing $m=\Pro[v\in H,\ a\text{ reaches }S]$ we get $\frac s2(\mu(H)-m)\le\frac18m$. With $\mu(H)\ge\frac1{16}$ and $s\le1$ this gives \eqref{eq:high}.
+
+\emph{The candidate $b$.} By \eqref{eq:high} and Lemma~\ref{lem:hall}, there is a function $\pi_1\ge0$ that vanishes unless $v\in H$ and $a\weakly_v j$, with $\sum_j\pi_1(v,j)\le\mu(v)$ and $\sum_v\pi_1(v,j)=R(j)/20$. Let $\pi_2(v,j)=\mu(v)R(j)$ if $v\in H$ and $a\weakly_v j$, and $\pi_2(v,j)=0$ otherwise. Let $\pi=\frac12(\pi_1+\pi_2)$. Then $\sum_j\pi(v,j)\le\mu(v)$ and $\sum_v\pi(v,j)\le R(j)$. We apply the last part of Lemma~\ref{lem:veto} to the remaining measure $\mu(v)-\sum_j\pi(v,j)$ and the remaining score $R(j)-\sum_v\pi(v,j)$ on $W=\{j:R(j)>0\}$. They have the same total. Let $b$ be the candidate that we get.
+
+Let $U$ be the event that $a$ or $b$ reaches $S$. If $\pi(v,j)>0$ and $j\in S$, then $v\in U$. By the choice of $b$, the remaining score of $S$ is at most the remaining measure of $U$. Adding the parts that belong to $\pi$, we get
+\[
+\mu(U)\ge s+\sum_{v\in U}\sum_{j\notin S}\pi(v,j).
+\]
+It remains to bound the double sum. If $s\le\frac12$, we use only voters in $H$ for which $a$ reaches $S$. For such a voter, the candidates weakly below $a$ have weight more than $\frac78$, and those outside $S$ have weight more than $\frac78-s\ge\frac38$. So the part of $\pi_2$ gives at least $\frac12\cdot\frac s{20}\cdot\frac38\ge\frac s{128}$. If $s>\frac12$, then $a$ reaches $S$ for every $v\in H$, since otherwise all of $S$ would be above $a$ and $R_v(a)\ge s>\frac18$. So the part of $\pi_1$ gives $\frac12\cdot\frac{1-s}{20}\ge\frac{1-s}{128}$.
+\end{proof}
+
+\section{A candidate with a surplus}
+
+We say that the election is \emph{$\eps$-bad} if for all candidates $a,b$, possibly equal, there is a certificate with
+\begin{equation}\label{eq:bad}
+\E u(a)+\E u(b)>2-\eps .
+\end{equation}
+The certificate may depend on the pair. We will show that no election is $2^{-186}$-bad, and we will see in Section~\ref{sec:contradiction} that this implies Theorem~\ref{thm:main}.
+
+\begin{definition}
+Let $\delta\ge0$. A candidate $c$ is \emph{$\delta$-strong} if
+\begin{equation}\label{eq:strong}
+p_c(S)\ge q(S)+2^{-10}\varphi(q(S))-\delta\qquad\text{for all }S\subseteq C .
+\end{equation}
+\end{definition}
+
+By \eqref{eq:inherit}, if $e$ is $\delta$-strong, then every candidate $c$ is $(\delta+\rho(c,e))$-strong.
+
+\begin{lemma}\label{lem:strong}
+If the election is $\eps$-bad with $\eps>0$, then some candidate $e$ is $2^{12}\eps$-strong.
+\end{lemma}
+
+\begin{proof}
+Run the veto process with the measure $\mu$ and the plurality scores $\sigma(j)=q(\{j\})$ on $W=C$ for time $\frac34$. By Lemma~\ref{lem:veto} the remaining score has sum $\frac14$, so it is $\frac14R$ for a probability distribution $R$, and every candidate with $R(c)>0$ is in $W'$. Let $a,b$ be the pair of Lemma~\ref{lem:pair} for this $R$. By Lemma~\ref{lem:veto},
+\begin{equation}\label{eq:threequarters}
+q(S)\le\tfrac34\Pro[a\text{ and }b\text{ reach }S]+\tfrac14R(S)\qquad(S\subseteq C).
+\end{equation}
+
+Fix $S$ and let $m=\Pro[a\text{ or }b\text{ reaches }S]$, $s=R(S)$ and $D=m-q(S)$. Then $m\ge s+\frac1{128}\varphi(s)$ and $q(S)\le\frac34m+\frac14s$. So $m-s\le4D$ and $|q(S)-s|\le3D$. Since $\varphi$ is $1$-Lipschitz, $\frac1{128}\varphi(q(S))\le(m-s)+\frac3{128}D\le8D$. Hence
+\begin{equation}\label{eq:pairsurplus}
+\Pro[a\text{ or }b\text{ reaches }S]\ge q(S)+2^{-10}\varphi(q(S))\qquad(S\subseteq C).
+\end{equation}
+
+Now take a certificate with \eqref{eq:bad} for $a,b$. Let $Y$ be the minimum and $Y'$ the maximum of $u(a)$ and $u(b)$. For the sets $S=S_z$ we have $R(S_z)\le\Pro[Y<z]$, and \eqref{eq:threequarters} gives $Q(z)\le\frac34\Pro[Y'<z]+\frac14\Pro[Y<z]$. Integrating, we get $\frac34\E Y'+\frac14\E Y\le\E X\le1$. Since $\E Y+\E Y'>2-\eps$, this gives $\E Y>1-\frac32\eps$. By \eqref{eq:pairsurplus}, Lemma~\ref{lem:zero} applies to $Y$ with $\kappa=2^{-10}$ and $\delta=0$. So
+\[
+\Pro[Y=0]\le1025\cdot\tfrac32\eps\le2^{12}\eps .
+\]
+
+Let $e$ be the candidate $o$ of the certificate. If $a$ or $b$ is weakly above $e$ on a ballot, then $Y=0$ for this voter, since $x_e=0$. So, except for a share of at most $2^{12}\eps$ of the voters, $e$ is above both $a$ and $b$, and reaches every set that $a$ or $b$ reaches. With \eqref{eq:pairsurplus} this proves the lemma.
+\end{proof}
+
+\section{Repair}
+
+\begin{definition}
+Let $D\ge0$. A candidate $f$ has \emph{error} $D$ if for all $K\subseteq C$
+\begin{align}
+p_f(K)&\ge(1+2^{-14})\,q(K)&&\text{if }q(K)\le\tfrac18,\label{eq:small}\\
+p_f(K)&\ge q(K)-2^{-11}(1-q(K))-D&&\text{if }q(K)\ge\tfrac78.\label{eq:large}
+\end{align}
+\end{definition}
+
+If $f$ has error $D$, it has every larger error as well. The definition says nothing about sets with $\frac18<q(K)<\frac78$. For them we will use that $f$ is rarely below $e$.
+
+\begin{lemma}\label{lem:repair}
+Let $e$ be $\delta$-strong with $\delta\ge0$, let $S\subseteq C$ be nonempty and let $b=p_e(S)$. If $b+\delta\le2^{-16}$, then there are a set $J\subseteq C\setminus S$ and a candidate $c$ such that
+\begin{enumerate}
+\item $c$ has error $D'=b-(1+2^{-14})q(S)-2^{-14}q(J)+2\delta$, and in particular $D'\ge0$,
+\item $q(J)\le2^{11}(b+\delta)$,
+\item $c$ does not reach $S$ for a share of at most $2^{13}q(J)$ of the voters.
+\end{enumerate}
+In particular, let $o\ne e$ be a candidate and $\rho(o,e)+\delta\le\beta\le2^{-16}$. Then there is a candidate $f$ with error $2\beta$ and $\rho(f,o)\le2^{24}\beta$.
+\end{lemma}
+
+\begin{proof}
+Let $r_v$ be the lowest member of $S$ on the ballot of $v$. For $K\subseteq C\setminus S$ let $N(K)$ be the set of voters $v$ with $r_v\weakly_vj$ for some $j\in K$. Let $B$ be the set of voters for which $e$ reaches $S$, so that $\mu(B)=b$. Put
+\[
+\kappa=2^{-10},\qquad\eta=2^{-14},\qquad A=1+2\eta,\qquad\lambda=1-2^{-12}.
+\]
+Let $\nu=\mu-\lambda\mu|_B$. This is a measure with $\nu\ge2^{-12}\mu$ and total mass $1-\lambda b$. Let $M(K)=\nu(N(K))$. If $v\notin B$ and $e$ reaches $S\cup K$, then all of $S$ is above $e$, so $e$ is weakly above some $j\in K$ and $v\in N(K)$. Therefore
+\begin{equation}\label{eq:m}
+M(K)\ge p_e(S\cup K)-b .
+\end{equation}
+
+\emph{The set $J$.} Among the sets $J\subseteq C\setminus S$ with $q(J)\le\frac14$, choose one for which $M(J)-A\,q(J)$ is as small as possible. The empty set shows that
+\begin{equation}\label{eq:mJ}
+M(J)\le A\,q(J).
+\end{equation}
+Since $e$ is $\delta$-strong, $q(S)\le b+\delta$. So $q(S\cup J)\le\frac12$, and \eqref{eq:strong}, \eqref{eq:m} give
+\begin{equation}\label{eq:SJ}
+(1+\kappa)\bigl(q(S)+q(J)\bigr)\le b+\delta+M(J).
+\end{equation}
+With \eqref{eq:mJ} this becomes
+\begin{equation}\label{eq:SJ2}
+(1+\kappa)q(S)+(\kappa-2\eta)q(J)\le b+\delta .
+\end{equation}
+As $\kappa-2\eta=7\cdot2^{-13}$, we get (2), and $q(J)\le\frac1{32}$.
+
+\emph{The candidate $c$.} Let $W=S\cup J$, $m=M(J)$, $m_0=m+\lambda b$ and $F=(A\,q(W)-m_0)_+$. By \eqref{eq:mJ}, $m_0\le A\,q(J)+b\le\frac12$. By \eqref{eq:SJ} and $A\le1+\kappa$ we have $F\le(1-\lambda)b+\delta\le b+\delta$. Let $s_0=F/(1-m_0)$. Then $s_0\le2(b+\delta)\le2^{-15}$ and
+\begin{equation}\label{eq:s0}
+(1-s_0)A\ge1+\eta .
+\end{equation}
+Consider the measure
+\[
+\omega=\nu|_{N(J)}+\lambda\mu|_B+s_0\,\nu|_{V\setminus N(J)} .
+\]
+The first two terms have mass $m_0$, and $\nu|_{V\setminus N(J)}$ has mass $1-m_0$. So $\omega(V)=m_0+F$, and $\mu-\omega=(1-s_0)\nu|_{V\setminus N(J)}$. Let $\sigma$ be the score on $W$ with total $m_0+F$ that is proportional to $q(\{j\})$. If $q(W)=0$, let $\sigma$ be any score with this total. Since $m_0+F\ge A\,q(W)$, in both cases
+\begin{equation}\label{eq:sigma}
+\sigma(K)\ge A\,q(K\cap W)\qquad(K\subseteq C).
+\end{equation}
+Let $c\in W$ be the candidate of Lemma~\ref{lem:veto} for $\omega$ and $\sigma$.
+
+If $v\notin N(J)$, then $c\weakly_vr_v$: this is clear for $c\in S$, and for $c\in J$ it holds because $r_v\weakly_vc$ would give $v\in N(J)$. So $c$ reaches $S$ for all $v\notin N(J)$. By $\nu\ge2^{-12}\mu$ and \eqref{eq:mJ}, $\mu(N(J))\le2^{12}m\le2^{13}q(J)$. This proves~(3).
+
+Let $K\subseteq C$ and $K'=J\cup(K\setminus W)$. If $v\in N(K')\setminus N(J)$, then $r_v$ is weakly above a member of $K\setminus W$, and $c\weakly_vr_v$, so $c$ reaches $K$. We use the measure $\mu-\omega$ for these voters and the choice of $c$ for the measure $\omega$, and get
+\begin{equation}\label{eq:pc}
+p_c(K)\ge(1-s_0)\bigl(M(K')-m\bigr)+\sigma(K).
+\end{equation}
+
+\emph{Small sets.} Let $q(K)\le\frac18$. Then $q(K')\le\frac1{32}+\frac18\le\frac14$, and the choice of $J$ gives $M(K')-m\ge A\,q(K\setminus W)$. By \eqref{eq:s0}, \eqref{eq:sigma} and \eqref{eq:pc}, $p_c(K)\ge(1+\eta)q(K)$.
+
+\emph{Large sets.} Let $q(K)\ge\frac78$ and $y=q(W\setminus K)$. Since $M(K')\le\nu(V)=1-\lambda b$, we have $s_0(M(K')-m)\le s_0(1-m_0)=F$. As $S\cup K'=K\cup W$, \eqref{eq:m} and \eqref{eq:strong} give
+\[
+M(K')\ge p_e(K\cup W)-b\ge q(K)+y+\kappa\bigl(1-q(K)-y\bigr)-\delta-b .
+\]
+Here $q(K)+y+\kappa(1-q(K)-y)\ge q(K)-\frac\kappa2(1-q(K))+(1+\frac\kappa2)y$, because $1-q(K)\ge y$. So
+\begin{equation}\label{eq:largeK}
+p_c(K)\ge q(K)-\tfrac\kappa2(1-q(K))-\delta-b+\Bigl[\bigl(1+\tfrac\kappa2\bigr)y+\sigma(K)-m-F\Bigr].
+\end{equation}
+We claim that the bracket is at least $(1+\eta)q(S)+\eta\,q(J)-\delta$. This will prove \eqref{eq:large} with the number $D'$ in (1), because $\frac\kappa2=2^{-11}$. We first note that
+\begin{align}
+\bigl(1+\tfrac\kappa2\bigr)q(W)-m&\ge(1+\eta)q(S)+\eta\,q(J),\label{eq:first}\\
+\lambda b&\ge(1+\eta)q(S)+\eta\,q(J)-\delta.\label{eq:second}
+\end{align}
+The first inequality follows from \eqref{eq:mJ}, since $\frac\kappa2-2\eta\ge\eta$. The second is $\lambda$ times \eqref{eq:SJ2}, since $\lambda(1+\kappa)\ge1+\eta$ and $\lambda(\kappa-2\eta)\ge\eta$.
+
+If $q(W)=0$, then $m=0$ by \eqref{eq:mJ} and $F=0$, so the bracket is at least $0$, and the claim holds. If $q(W)>0$ and $F=0$, let $\theta=q(K\cap W)/q(W)$. Then $\sigma(K)=\theta m_0$ and $y=(1-\theta)q(W)$, so the bracket is $(1-\theta)\bigl((1+\frac\kappa2)q(W)-m\bigr)+\theta\lambda b$. If $F>0$, then $\sigma(K)=A\,q(K\cap W)$, and since $A\le1+\frac\kappa2$ the bracket is at least $A\,q(W)-m-F=\lambda b$. In both cases the claim follows from \eqref{eq:first} and \eqref{eq:second}. Finally, \eqref{eq:second} gives $D'\ge(1-\lambda)b+\delta\ge0$. This proves~(1).
+
+\emph{The last statement.} Let $S=\{o\}$. Since $o\ne e$, we have $b=p_e(\{o\})=\rho(o,e)$. So $b+\delta\le\beta$, $D'\le b+2\delta\le2\beta$, and $\rho(c,o)\le2^{13}q(J)\le2^{24}\beta$ by (3) and~(2).
+\end{proof}
+
+\section{The transition}
+
+\begin{lemma}\label{lem:transition}
+Let the election be $\eps$-bad with $0<\eps\le\delta\le2^{-32}$, let $e$ be $\delta$-strong, and let $f$ be a candidate with error $D\le2^{-32}$ and $\rho(f,e)\le2^{-32}$. Then there are a candidate $f'$ and a number $D'$ such that $f'$ has error $D'$ and, for $\Delta=D-D'+20\delta$,
+\begin{enumerate}
+\item $\Delta\ge\delta$,
+\item $\rho(f',f)\le2^{28}\Delta$,
+\item $\rho(f',e)\le D'+2^{28}\Delta$,
+\item $\rho(f,e)\ge D-2^{28}\Delta$,
+\item if $i$ is a candidate with $\rho(f,i)<D-2^{28}\Delta$, then $\Pro[f'\abv_vi]\ge1-2^{28}\Delta$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Take a certificate with \eqref{eq:bad} for the pair $e,f$. Let
+\[
+g(z)=P_e(z)+P_f(z)+2T(z)-2 .
+\]
+Since $\E t_v\le1$, we have $\int_0^\infty g\le2-\E u(e)-\E u(f)<\eps$.
+
+\emph{Lower bounds for $g$.} We have $T(z)\ge1-Q(z)$. By \eqref{eq:inherit}, $f$ is $(\delta+\rho(f,e))$-strong. So \eqref{eq:strong}, \eqref{eq:small} and \eqref{eq:large} give
+\begin{alignat}{2}
+g(z)&\ge-\delta&\qquad&\text{if }Q(z)\le\tfrac18,\label{eq:g1}\\
+g(z)&\ge2^{-13}&&\text{if }\tfrac18<Q(z)<\tfrac78,\label{eq:g2}\\
+g(z)&\ge2^{-11}(1-Q(z))+2\bigl(T(z)-1+Q(z)\bigr)-D-\delta&&\text{if }Q(z)\ge\tfrac78.\label{eq:g3}
+\end{alignat}
+For \eqref{eq:g2} we use $2\cdot2^{-10}\cdot\frac18-2\delta-\rho(f,e)\ge2^{-13}$. So the function
+\[
+h(z)=g(z)+D+\delta
+\]
+is nonnegative for all $z>0$.
+
+\emph{Three thresholds.} By Lemma~\ref{lem:mean}, $x_e,x_f\le3$ and $\E u(e)\le1+3\delta$, so $x_f\ge\E u(f)>2-\eps-(1+3\delta)\ge1-4\delta$. If $z>x_f$, then $P_f(z)=1$ and $g(z)\ge P_e(z)+2T(z)-1\ge-\delta$. If $z>3$, then also $P_e(z)=1$ and $g(z)\ge0$. Therefore
+\[
+\int_0^{x_f}g(z)\,dz\le\eps+3\delta\le4\delta .
+\]
+Let $\ell=x_f/2>\frac14$. For $0<z<\ell$ let
+\[
+y=\frac{3\ell +z}2,\qquad y'=\frac{3\ell -z}2 .
+\]
+When $z$ runs from $0$ to $\ell$, $y$ runs through $(\frac{3\ell }2,2\ell )$ and $y'$ through $(\ell,\frac{3\ell }2)$, both at speed $\frac12$. So
+\[
+\int_0^\ell\Bigl(g(z)+\tfrac12g(y)+\tfrac12g(y')\Bigr)dz=\int_0^{2\ell }g\le4\delta<16\delta\ell ,
+\]
+and we can fix $z\in(0,\ell)$ with $g(z)+\frac12g(y)+\frac12g(y')\le16\delta$. In terms of $h$,
+\begin{equation}\label{eq:choice}
+g(z)+\tfrac12h(y)+\tfrac12h(y')\le D+17\delta .
+\end{equation}
+We will use that $z<y'<y$, $\;2\ell -z>y'$ and $y-z=y'$.
+
+\emph{The set $S_z$ is small.} We show that $Q(z)\le\frac18$. By \eqref{eq:choice} and $h\ge0$, $g(z)\le D+17\delta\le18\cdot2^{-32}$, so \eqref{eq:g2} excludes $\frac18<Q(z)<\frac78$. Suppose that $Q(z)\ge\frac78$. If $u_v(f)<z$, then $t_v\ge x_f-u_v(f)>2\ell -z>y'$ by Lemma~\ref{lem:cert}. So $T(y')\ge P_f(z)\ge\frac78-2^{-14}-D$ by \eqref{eq:large}. Also $Q(y')\ge Q(z)\ge\frac78$. So \eqref{eq:g3} gives $h(y')\ge2(T(y')-\frac18)\ge1$. Since $g(z)\ge-D-\delta$, the left side of \eqref{eq:choice} is at least $\frac12-D-\delta$. This is more than $D+17\delta$, a contradiction.
+
+\emph{The new candidate.} Let $S=S_z$, $b=P_e(z)$ and $p=P_f(z)$. The set $S$ contains the candidate $o$ of the certificate. With $\eta=2^{-14}$, \eqref{eq:strong} and \eqref{eq:small} give $b\ge(1+2^{-10})Q(z)-\delta$ and $p\ge(1+\eta)Q(z)$, and $T(z)\ge1-Q(z)$ gives
+\begin{equation}\label{eq:gz}
+g(z)\ge b+p-2Q(z).
+\end{equation}
+So $b\le g(z)+Q(z)\le D+17\delta+(b+\delta)/(1+2^{-10})$, which implies $b\le1025(D+18\delta)$ and $b+\delta\le2^{-16}$. Lemma~\ref{lem:repair} for this set $S$ gives a set $J$ and a candidate $c$, which we call $f'$, with error
+\[
+D'=b-(1+\eta)Q(z)-\eta\,q(J)+2\delta .
+\]
+By \eqref{eq:gz} and $p\ge Q(z)$,
+\[
+g(z)-D'\ge p-(1-\eta)Q(z)+\eta\,q(J)-2\delta\ge\eta\bigl(p+q(J)\bigr)-2\delta .
+\]
+With \eqref{eq:choice} we get
+\begin{equation}\label{eq:Delta}
+\Delta=D-D'+20\delta\ge\eta\bigl(p+q(J)\bigr)+\tfrac12h(y)+\tfrac12h(y')+\delta .
+\end{equation}
+This proves (1). Moreover $p+q(J)\le2^{14}\Delta$, and $h(y),h(y')\le2\Delta$.
+
+If $i\abv_vf'$ and $f'$ reaches $S$, then $i$ reaches $S$. By Lemma~\ref{lem:repair}(3), $\rho(f',i)\le p_i(S)+2^{13}q(J)$ for every candidate $i$. For $i=f$ this gives $\rho(f',f)\le p+2^{13}q(J)\le2^{27}\Delta$, which is stronger than~(2). For $i=e$ it gives $\rho(f',e)\le b+2^{13}q(J)\le D'+(1+\eta)Q(z)+(2^{13}+\eta)q(J)$, and $Q(z)\le p$. So (3) holds.
+
+\emph{Comparison with other candidates.} If $D\le2^{28}\Delta$, then (4) is clear and the assumption of (5) is never satisfied. So let $D>2^{28}\Delta$. Then $h(y)\le2\Delta<D$, and therefore $g(y)<-\delta$. By \eqref{eq:g1} and \eqref{eq:g2}, $Q(y)\ge\frac78$. In the same way $Q(y')\ge\frac78$. Now \eqref{eq:g3} gives
+\begin{equation}\label{eq:both}
+1-Q(y)\le2^{12}\Delta,\qquad T(y')\le1-Q(y')+\Delta\le(2^{12}+1)\Delta .
+\end{equation}
+Since $e$ is $\delta$-strong, $1-P_e(y)\le1-Q(y)+\delta\le(2^{12}+1)\Delta$. By the definition of $g$ and $h$,
+\[
+1-P_f(y)=P_e(y)-1+2T(y)-h(y)+D+\delta\ge D-(2^{12}+3)\Delta .
+\]
+If $f$ does not reach $S_y$ on a ballot but $e$ does, then $e\abv_vf$. So $\rho(f,e)\ge(1-P_f(y))-(1-P_e(y))\ge D-2^{14}\Delta$, and (4) holds.
+
+Let $i$ be as in (5). If $i\in S_y$, then $i\abv_vf$ whenever $f$ does not reach $S_y$, so $\rho(f,i)\ge1-P_f(y)\ge D-2^{13}\Delta$. This contradicts the assumption on~$i$. So $x_i\ge y$. Consider a voter $v$ with $i\weakly_vf'$ for whom $f'$ reaches $S=S_z$. Then $i\weakly_vj$ for some $j$ with $x_j<z$, and \eqref{eq:cert} gives $t_v\ge x_i-x_j>y-z=y'$. By \eqref{eq:both} and Lemma~\ref{lem:repair}(3), the share of voters with $i\weakly_vf'$ is at most
+\[
+T(y')+2^{13}q(J)\le(2^{12}+1)\Delta+2^{27}\Delta\le2^{28}\Delta .\qedhere
+\]
+\end{proof}
+
+\section{The descent}
+
+\begin{lemma}\label{lem:descent}
+Let the election be $\eps$-bad with $0<\eps\le\delta$ and let $e$ be $\delta$-strong. Let $r\ge2^{65}\delta$, and let $f_0$ be a candidate with error $D_0$ and
+\[
+\rho(f_0,e)+2^{31}(D_0+r)\le2^{-32}.
+\]
+Then there is a candidate $f$ with error $2r$ such that $\rho(f,e)\le2^{29}r$ and $\rho(f,f_0)\le2^{30}(D_0+r)$.
+\end{lemma}
+
+\begin{proof}
+Let $\xi=20\delta$.
+
+\emph{The first candidate.} If a candidate $f$ has some error, it has a smallest error, since \eqref{eq:large} consists of finitely many conditions. Among these candidates let $g_0$ be one for which the smallest error plus $2^{-30}\rho(g_0,f_0)$ is as small as possible, and let $E_0$ be its smallest error. Comparing $g_0$ with $f_0$ gives
+\begin{equation}\label{eq:z0}
+E_0+2^{-30}\rho(g_0,f_0)\le D_0 .
+\end{equation}
+If $f$ is a candidate with error $D$, then $\rho(f,f_0)\le\rho(f,g_0)+\rho(g_0,f_0)$ and the choice of $g_0$ give
+\begin{equation}\label{eq:zmin}
+E_0\le D+2^{-30}\rho(f,g_0).
+\end{equation}
+
+\emph{The sequence.} Starting from $g_0$ and $E_0$, we construct candidates $g_1,g_2,\dots$ with errors $E_1,E_2,\dots$ by Lemma~\ref{lem:transition}. While $E_n>r$, we apply the lemma to $g_n$ and $E_n$, and let $g_{n+1}$ and $E_{n+1}$ be the new candidate and the new error. Let $\Delta_{n+1}=E_n-E_{n+1}+\xi$. We stop when $E_n\le r$. We have to check that the lemma applies and that the sequence ends.
+
+If $E_0\le r$, the sequence consists of $g_0$ only. Otherwise Lemma~\ref{lem:transition} applies to $g_0$, since $\rho(g_0,e)\le\rho(g_0,f_0)+\rho(f_0,e)\le2^{30}D_0+\rho(f_0,e)$ and $\delta\le r$. By \eqref{eq:zmin} and Lemma~\ref{lem:transition}(2), $E_0\le E_1+\frac14\Delta_1$. As $E_0-E_1=\Delta_1-\xi$, this gives $\Delta_1\le\frac43\xi$. Let
+\[
+N=E_1+2^{29}\xi .
+\]
+Then $\rho(g_1,e)\le E_1+2^{28}\Delta_1\le N$ by Lemma~\ref{lem:transition}(3), and $N\le E_0+\xi+2^{29}\xi$.
+
+We show by induction that for every $n\ge1$ for which $g_n$ is defined
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $\rho(g_n,g_m)\le2^{28}\Delta_n$ for all $m\le n$,
+\item $\Delta_n\le2^{36}\delta$,
+\item $E_n\le N+2^{30}\xi+\xi$, and $E_n\le N+2^{30}\xi$ if $\Delta_n>2\xi$.
+\end{enumerate}
+For $n=1$ this follows from Lemma~\ref{lem:transition}(2) and from $\Delta_1\le\frac43\xi$. Also $g_1\ne g_0$: we have $2^{28}\Delta_1\le\frac r2<E_0$, so Lemma~\ref{lem:transition}(5) applies to $i=g_0$ and shows that $g_1$ is above $g_0$ for some voter. Let it be true for $n$, and let $E_n>r$. By (a) and (b),
+\begin{equation}\label{eq:gz0}
+\rho(g_n,g_m)\le2^{64}\delta\le\tfrac r2\qquad(m\le n).
+\end{equation}
+So $\rho(g_n,e)\le\frac r2+\rho(g_0,e)\le2^{-32}$, and by (c) $E_n\le D_0+(2^{29}+2^{30}+2)\xi\le D_0+r\le2^{-32}$. So Lemma~\ref{lem:transition} applies to $g_n$.
+
+\emph{Proof of} (b) \emph{for $n+1$.} By \eqref{eq:zmin}, Lemma~\ref{lem:transition}(2) and \eqref{eq:gz0},
+\[
+E_0\le E_{n+1}+2^{-30}\bigl(\rho(g_{n+1},g_n)+\rho(g_n,g_0)\bigr)\le E_{n+1}+\tfrac14\Delta_{n+1}+2^{34}\delta .
+\]
+Since $E_{n+1}=E_n+\xi-\Delta_{n+1}$, (c) gives
+\[
+\tfrac34\Delta_{n+1}\le E_n-E_0+\xi+2^{34}\delta\le(2^{29}+2^{30}+3)\xi+2^{34}\delta\le47\cdot2^{30}\delta .
+\]
+So $\Delta_{n+1}\le2^{36}\delta$.
+
+\emph{Proof of} (a) \emph{for $n+1$.} Let $m\le n$. Since $2^{28}\Delta_{n+1}\le2^{64}\delta\le\frac r2$ and $E_n>r$, \eqref{eq:gz0} gives $\rho(g_n,g_m)<E_n-2^{28}\Delta_{n+1}$. By Lemma~\ref{lem:transition}(5), $g_{n+1}$ is above $g_m$ for all but a share of $2^{28}\Delta_{n+1}$ of the voters. This proves (a). As this share is less than $1$, we also see that $g_{n+1}\ne g_m$. So the candidates of the sequence are all different, and since $C$ is finite, the sequence ends.
+
+\emph{Proof of} (c) \emph{for $n+1$.} If $\Delta_{n+1}>2\xi$, then $E_{n+1}<E_n-\xi\le N+2^{30}\xi$. Now let $\Delta_{n+1}\le2\xi$. As $E_{n+1}\le E_n+\xi$, it is enough to show that $E_n\le N+2^{30}\xi$. If $\Delta_n>2\xi$, this is (c) for $n$. If $\Delta_n\le2\xi$, then Lemma~\ref{lem:transition}(4) and (a) give
+\[
+E_n\le\rho(g_n,e)+2^{28}\Delta_{n+1}\le\rho(g_n,g_1)+\rho(g_1,e)+2^{29}\xi\le2^{29}\xi+N+2^{29}\xi .
+\]
+
+\emph{The end.} Let $g$ be the last candidate. It has error $r$, and $\rho(g,g_0)\le2^{64}\delta\le\frac r2$. We apply Lemma~\ref{lem:transition} once more, to $g$ and its error $E\le r$, and get $f$ with error $D'$ and $D'+\Delta=E+\xi\le r+\xi$. Both $D'$ and $\Delta$ are nonnegative and $\xi\le r$. So $D'\le2r$, and $\rho(f,e)\le D'+2^{28}\Delta\le2^{28}(r+\xi)\le2^{29}r$. Finally, by \eqref{eq:z0},
+\[
+\rho(f,f_0)\le\rho(f,g)+\rho(g,g_0)+\rho(g_0,f_0)\le2^{28}(r+\xi)+\tfrac r2+2^{30}D_0\le2^{30}(D_0+r).\qedhere
+\]
+\end{proof}
+
+\section{Superiors and undominated pairs}
+
+\begin{lemma}\label{lem:superior}
+Let the election be $\eps$-bad with $\eps>0$, and let $a,b$ be $\delta$-strong with $0\le\delta\le\frac14$, possibly equal. Then there is a candidate $o$ with
+\[
+\Pro[o\abv_va\text{ and }o\abv_vb]\ge1-2^{13}(\delta+\eps).
+\]
+\end{lemma}
+
+\begin{proof}
+Take a certificate with \eqref{eq:bad} for $a,b$. By Lemma~\ref{lem:mean}, $x_a,x_b\le3$. Let $Y=u_v(c)$, where $c$ is $a$ or $b$ with probability $\frac12$ each, independently of $v$. Then $\E Y>1-\frac\eps2$ and $\Pro[Y<z]=\frac12(P_a(z)+P_b(z))$. For $z\le3$ this is at least $Q(z)+2^{-10}\varphi(Q(z))-\delta$ by \eqref{eq:strong}, and for $z>3$ it is $1$. So Lemma~\ref{lem:zero} gives
+\[
+\tfrac12\bigl(\Pro[u(a)=0]+\Pro[u(b)=0]\bigr)=\Pro[Y=0]\le1025\bigl(\tfrac\eps2+3\delta\bigr).
+\]
+Let $o$ be the candidate of the certificate. If $a\weakly_vo$, then $u_v(a)=0$, and similarly for $b$. So the share of voters for whom $o$ is not above both is at most $1025(\eps+6\delta)\le2^{13}(\delta+\eps)$.
+\end{proof}
+
+\begin{lemma}\label{lem:undominated}
+In every election there are candidates $a,b$, possibly equal, such that $\Pro[c\abv_va\text{ and }c\abv_vb]\le\frac56$ for every candidate $c$.
+\end{lemma}
+
+As explained in the introduction, this is \cite[Lemma~6.3]{SS} without penalties, and \cite[Theorem~1]{CLRVW} gives a better share.
+
+\begin{proof}
+For candidates $c\ne j$ let $M(c,j)=\Pro[c\abv_vj]$, and let $M(c,c)=\frac12$. Then $M(c,j)+M(j,c)=1$, so the zero-sum game with payoff $M$ has value $\frac12$. By the minimax theorem there is a probability distribution $\beta$ on $C$ with $\sum_j\beta(j)M(c,j)\le\frac12$ for all $c$.
+
+For a voter $v$, divide $[0,1]$ into consecutive intervals $I_v(j)$ of lengths $\beta(j)$, in the order of the ballot, with the lowest candidate at $0$. Let $m_v(c)$ be the midpoint of $I_v(c)$. Then $\E m_v(c)=\sum_j\beta(j)M(c,j)\le\frac12$. Let $w_v(a,b)$ be the expected maximum of two independent points, one uniform in $I_v(a)$ and one uniform in $I_v(b)$. If an interval has length $0$, the point is its only element. If $a$ and $b$ are drawn independently from $\beta$, the two points are independent and uniform in $[0,1]$. So $\sum_{a,b}\beta(a)\beta(b)w_v(a,b)=\frac23$ for every $v$, and we can fix a pair $a,b$ with $\E w_v(a,b)\ge\frac23$.
+
+Let $c$ be a candidate. If $c\abv_va$ and $c\abv_vb$, then $I_v(a)$ and $I_v(b)$ lie below $I_v(c)$, so $w_v(a,b)\le m_v(c)$. For all other voters $w_v(a,b)\le1\le m_v(c)+1$. Taking expectations, we get $\frac23\le\frac12+1-\Pro[c\abv_va\text{ and }c\abv_vb]$.
+\end{proof}
+
+\section{Proof of Theorem \ref{thm:main}}\label{sec:contradiction}
+
+Let $\eps=2^{-186}$ and suppose that the election is $\eps$-bad. By Lemma~\ref{lem:strong} there is a $\delta$-strong candidate $e$ with $\delta=2^{-174}$. Let
+\[
+\mathcal T=\{f\in C:\rho(f,e)\le2^{-80}\text{ and $f$ has error }2^{-80}\}.
+\]
+
+\emph{The set $\mathcal T$ is not empty.} Lemma~\ref{lem:superior} with $a=b=e$ gives a candidate $o_0$ that is above $e$ for all but a share of $2^{13}(\delta+\eps)<2^{-160}$ of the voters. So $o_0\ne e$ and $\rho(o_0,e)+\delta\le2^{-159}$. By the last part of Lemma~\ref{lem:repair} there is a candidate $f_*$ with error $2^{-158}$ and $\rho(f_*,o_0)\le2^{-135}$. Then $\rho(f_*,e)\le2^{-135}+2^{-160}$, and $f_*\in\mathcal T$.
+
+\emph{A pair in $\mathcal T$ and a common superior.} We apply Lemma~\ref{lem:undominated} to the election with the candidate set $\mathcal T$, in which every voter ranks the members of $\mathcal T$ as before. We get $a,b\in\mathcal T$ such that no member of $\mathcal T$ is above both for more than $\frac56$ of the voters. Both are $2^{-79}$-strong, because $\rho(a,e),\rho(b,e)\le2^{-80}$. By Lemma~\ref{lem:superior} there is a candidate $o$ that is above both $a$ and $b$ for all but a share of $2^{13}(2^{-79}+\eps)<2^{-65}$ of the voters. More precisely, this share is at most $2^{-66}+2^{-173}$. So $\rho(o,e)+\delta\le\rho(o,a)+\rho(a,e)+\delta\le2^{-65}$.
+
+\emph{Repair.} We show that there is a candidate $f_0$ with error $2^{-64}$ and $\rho(f_0,o)\le2^{-40}$. If $o=e$, we take $f_0=f_*$. If $o\ne e$, Lemma~\ref{lem:repair} with $\beta=2^{-65}$ gives $f_0$ with error $2^{-64}$ and $\rho(f_0,o)\le2^{-41}$.
+
+\emph{Descent.} Let $D_0=2^{-64}$ and $r=2^{-109}=2^{65}\delta$. Then
+\[
+\rho(f_0,e)+2^{31}(D_0+r)\le2^{-40}+2^{-65}+2^{-33}+2^{-78}\le2^{-32}.
+\]
+Lemma~\ref{lem:descent} gives a candidate $f$ with error $2^{-108}$, $\rho(f,e)\le2^{-80}$ and $\rho(f,f_0)\le2^{30}(D_0+r)\le2^{-33}$. So $f\in\mathcal T$. If $o\abv_va$, $o\abv_vb$ and not $o\abv_vf$, then $f\weakly_vo$, and $f$ is above both $a$ and $b$. Therefore
+\[
+\Pro[f\abv_va\text{ and }f\abv_vb]\ge1-2^{-65}-\rho(f,o)\ge1-2^{-65}-2^{-33}-2^{-40}>\tfrac56 .
+\]
+This contradicts the choice of $a$ and $b$. So no election is $2^{-186}$-bad.
+
+\emph{Conclusion.} Give all voters the weight $1/|V|$. Since the election is not $\eps$-bad, there are candidates $a,b$ with $\E u(a)+\E u(b)\le2-\eps$ in every certificate. Let $d$ be a consistent pseudometric, $c$ a candidate, and let $s>0$ with $s\ge\SC_d(c)$. We take the certificate of Lemma~\ref{lem:cert}(1) for $c$ and $s$ and get
+\[
+\tfrac12\SC_d(a)+\tfrac12\SC_d(b)\le\SC_d(c)+s\bigl(\E u(a)+\E u(b)\bigr)\le\SC_d(c)+(2-\eps)s .
+\]
+If $\SC_d(c)>0$, we take $s=\SC_d(c)$. If $\SC_d(c)=0$, we let $s$ tend to $0$. This proves Theorem~\ref{thm:main}.\qed
+
+\section{Proof of Theorem \ref{thm:lower}}\label{sec:lower}
+
+\subsection*{An example with nine candidates}
+There are three blocks of three candidates, $A_1,A_2,A_3$, $B_1,B_2,B_3$ and $C_1,C_2,C_3$, and nine voters, one for every candidate. We use the same name for a candidate and its voter. The voter starts with their candidate, then goes through the rest of its block in cyclic order. The other two blocks follow in cyclic order, and in each of them the voter starts with the same index. For example, the ballots of three of the voters are
+\begin{align*}
+A_1&:\quad A_1A_2A_3\;\;B_1B_2B_3\;\;C_1C_2C_3\\
+A_2&:\quad A_2A_3A_1\;\;B_2B_3B_1\;\;C_2C_3C_1\\
+C_3&:\quad C_3C_1C_2\;\;A_3A_1A_2\;\;B_3B_1B_2 .
+\end{align*}
+Consider the pair $A_1,B_1$. The candidate $A_3$ is above $A_1$ for the six voters with index $2$ or $3$. It is above $B_1$ for the six voters that belong to the blocks $A$ and $C$. We choose distances that are good for $A_3$. The voter $A_3$ has distance $0$ to $A_3$ and distance $2$ to all other candidates. Every other voter has distance $1$ to $A_3$ and to all candidates above $A_3$, and distance $3$ to all candidates below $A_3$. The costs, multiplied by $9$, are $8$ for $A_3$ and $8+2\cdot6=20$ for both $A_1$ and $B_1$. So the ratio for a fair coin between $A_1$ and $B_1$ is $20/8=5/2$.
+
+For $A_1,A_2$ we compare with the whole block $C$, which is above the block $A$ for six voters. Now the three voters of the block $C$ have distance $0$ to $C_1,C_2,C_3$, and distance $2$ to the other candidates. All other voters have distance $1$ to the members of $C$ and to all candidates above one of them, and distance $3$ to the candidates below all of $C$. The costs, multiplied by $9$, are $6$ and $6+2\cdot6=18$, and the ratio is $3$. The same distances work for every pair in the block $A$, also for two equal candidates, and by symmetry the other blocks are similar. For two candidates in different blocks, we may rename the blocks cyclically and assume that the pair is $A_i,B_j$. The candidate before $A_i$ in its block is above $A_i$ for the six voters whose index is not $i$, and above $B_j$ for the six voters of the blocks $A$ and $C$. So the first construction gives $5/2$. So every pair has ratio at least $5/2$ for some pseudometric.
+
+\subsection*{The general case}
+Let $k\ge2$. The candidates are the pairs $(s,t)$ with $s\in\mathbb Z/3$ and $t\in\mathbb Z/k$, and there is one voter for every pair. The voter $(s,t)$ ranks the block $s$ first, then $s+1$, then $s+2$. Inside every block, the order of the second coordinates is $t,t+1,\dots,t+k-1$.
+
+For a nonempty set $S$ of candidates we define a pseudometric, which depends on the ballots. Its distances between voters and candidates are those of the biased metric of Charikar and Ramakrishnan \cite{CR} with the value $0$ on $S$ and $2$ outside $S$; see also \cite[Section~2]{CGRW}. Let $h_v=0$ if voter $v$ ranks all of $S$ above all other candidates, and $h_v=1$ otherwise. Let $d(v,i)=h_v+2$ if $v$ ranks all of $S$ above $i$, and $d(v,i)=h_v$ otherwise. Two different voters $v,w$ have distance $h_v+h_w$. Two members of $S$ have distance $0$, and all other pairs of different candidates have distance $2$. To check the triangle inequalities, note that all members of $S$ and all voters with $h_v=0$ have distance $0$ from each other. A voter with $h_v=1$ has distance $1$ to them, distance $1$ or $3$ to the other candidates, and distance $2$ to the other voters of this kind. The candidates outside $S$ have distance $2$ to the members of $S$, to the voters with $h_v=0$, and to each other. The pseudometric is consistent, because if all of $S$ is above $i$ and $i$ is above $j$, then all of $S$ is above $j$.
+
+Members of $S$ have cost $\Pro[h_v=1]$, and a candidate $i$ has cost $\Pro[h_v=1]+2\,\Pro[\text{all of $S$ is above }i]$. We write ``$S$ above $i$'' if all of $S$ is above $i$, and ``$S$ is on top'' if $h_v=0$. If $\Pro[h_v=1]>0$, then the ratio for a fair coin between $a$ and $b$, compared with a member of $S$, is
+\begin{equation}\label{eq:ratio}
+1+\frac{\Pro[S\text{ above }a]+\Pro[S\text{ above }b]}{1-\Pro[S\text{ is on top}]} .
+\end{equation}
+This holds in every election, also for voters with weights.
+
+Now let $a,b$ be in the same block, or equal. Let $S$ be the block before theirs in the cyclic order. It is above $a$ and above $b$ with probability $\frac23$, and on top with probability $\frac13$. So \eqref{eq:ratio} is $3$.
+
+Let $a,b$ be in different blocks. After exchanging them if necessary, $a=(s,t)$ and $b$ is in the block $s+1$. Let $S=\{(s,t-1)\}$. This candidate is above $a$ for all voters except those with second coordinate $t$, so with probability $1-\frac1k$. It is above $b$ for all voters except those in the block $s+1$, so with probability $\frac23$. It is on top with probability $\frac1{3k}$. So \eqref{eq:ratio} is
+\[
+1+\frac{\frac53-\frac1k}{1-\frac1{3k}}=\frac83-\frac4{3(3k-1)} .
+\]
+For $k=3$ this is $\frac52$. For large $k$ it is greater than $\frac83-\eps$, which proves Theorem~\ref{thm:lower}.\qed
+
+\subsection*{Arbitrary probabilities}
+The same elections give a lower bound for two candidates with arbitrary probabilities. Let $a$ have probability $p$ and $b$ probability $1-p$. If $a,b$ are in the same block, they have the same cost in the pseudometric above, and the ratio is $3$. Otherwise let $a=(s,t)$ and let $b$ be in the block $s+1$. We compare with the predecessor of $a$, as above, or with the predecessor of $b$, which is above $a$ with probability $\frac13$. When $k$ tends to infinity, the ratios tend to
+\[
+R_1=1+2\bigl(p+\tfrac23(1-p)\bigr)\quad\text{and}\quad R_2=1+2\bigl(\tfrac13p+(1-p)\bigr),
+\]
+uniformly in $p$, because each ratio differs from its limit by at most $\frac4{3k-1}$. Since $\frac23R_1+\frac13R_2=\frac{23}9$, one of them is at least $\frac{23}9$. So no bound below $\frac{23}9$ holds for all elections, even if the probabilities may depend on the election.
+
+\subsection*{The number $8/3$ is not best possible}
+Let there be two single candidates $A$ and $C$, and two blocks $B$ and $D$ of $k$ candidates each. The voters rank the four parts in one of five orders, with the following weights out of $1000$:
+\[
+ACDB:116,\quad BACD:329,\quad ADBC:92,\quad DBAC:250,\quad CDBA:213 .
+\]
+For each of the five orders the ranking inside each block is cyclic, as above, and all $k^2$ pairs of starting points occur equally often. With the following choices of $S$, \eqref{eq:ratio} gives the following lower bounds for the ratio.
+\begin{center}
+\renewcommand{\arraystretch}{1.45}%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Pair & $S$ & Ratio at least\\
+\midrule
+$A,A$; $A,C$; $C,C$ & the block $B$ & $1+\frac{2\cdot671}{671}=3$\\
+$B,B$ & the block $D$ & $1+\frac{2\cdot671}{750}$\\
+$D,D$ & $\{C\}$ & $1+\frac{2\cdot658}{787}$\\
+$A,D$ & the block $B$ & $1+\frac{792+329}{671}=\frac{1792}{671}$\\
+$C,D$ & $\{A\}$ & $1+\frac{787+537}{792}$\\
+$A,B$ & the predecessor of the candidate in $B$ & $1+\frac{792}{1000}+1-\frac1k$\\
+$B,C$ & the predecessor of the candidate in $B$ & $1+\frac{671}{1000}+1-\frac1k$\\
+$B,D$ & the predecessor of the candidate in $D$ & $1+\frac{671}{1000}+1-\frac1k$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $k\ge3000$ all entries are at least $\frac{1792}{671}$. So in this election no fair coin has distortion below $\frac{1792}{671}\approx2.6706$. We do not know whether a larger number is possible.
+
+\subsection*{Unequal probabilities cannot always be made equal}
+Let there be three candidates and nine voters, of whom three rank $ABC$, two rank $BCA$ and four rank $CAB$. By \eqref{eq:ratio} with $S=\{C\}$ the fair coin between $A$ and $B$ has distortion at least $1+\frac{6/9+4/9}{1-4/9}=3$. But the lottery that chooses $A$ with probability $\frac13$ and $B$ with probability $\frac23$ has distortion at most $\frac{43}{15}$. To see this, let $\alpha,\beta,\gamma$ be the sums of the distances from all voters to $A,B,C$, let $L=\frac13\alpha+\frac23\beta$, and let $x,y,z$ be the distances $d(A,C)$, $d(B,C)$, $d(A,B)$. The rankings and the triangle inequality give
+\begin{align*}
+L-\alpha&\le\tfrac{14}3z,&2\alpha&\ge5z,\\
+L-\beta&\le\tfrac23z,&2\beta&\ge7z,\\
+L-\gamma&\le2x+\tfrac83y,&2\gamma&\ge3\max\{x,y\}+2y .
+\end{align*}
+On the left, we only count the voters for whom the difference can be positive. For example, $\beta-\alpha\le7z$ because $d(v,B)\le d(v,A)$ for the two voters with ranking $BCA$. On the right, a voter with ranking $ABC$ has $z-d(v,A)\le d(v,B)\le d(v,C)\le d(v,A)+x$, so $2d(v,A)\ge z-x$. For $CAB$ we have $2d(v,A)\ge x$, and for $BCA$ we have $2d(v,A)\ge z$. This gives $2\alpha\ge3(z-x)+4x+2z\ge5z$. The seven voters with $A$ above $B$ have $2d(v,B)\ge z$. The voters with ranking $ABC$ have $2d(v,C)\ge\max\{x,y\}$, and those with ranking $BCA$ have $2d(v,C)\ge y$. Since $2x+\frac83y\le\frac{14}{15}(3\max\{x,y\}+2y)$, it follows that $L$ is at most $\frac{43}{15}\alpha$, $\frac{25}{21}\beta$ and $\frac{43}{15}\gamma$.
+
+\section{The formal proof}\label{sec:formal}
+
+Theorems~\ref{thm:main} and~\ref{thm:lower} are formalized in Lean~4 \cite{Lean4} with Mathlib \cite{Mathlib}. The project is in the same repository as this paper. Two definitions are used in the statements. \lean{socialCost d i} is the average distance from the voters to the candidate $i$. {\small\texttt{FairPairHasDistortionAtMost profile a b α}} says that
+$\frac12\SC_d(a)+\frac12\SC_d(b)\le\alpha\,\SC_d(c)$ for every consistent pseudometric $d$ and every candidate $c$. A ranking is a \lean{LinearOrder} on the candidates, where smaller means better. Nothing is assumed beyond the standard axioms of Lean (\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}).
+
+The formal proof follows Sections~\ref{sec:cert}--\ref{sec:lower} and has the same constants in all lemmas. The most important names, all in the namespace \lean{MetricVoting}, are as follows.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+In this paper & In Lean\\
+\midrule
+Theorem~\ref{thm:main} & \lean{exists_fairPair_distortion_lt_three}\\
+Theorem~\ref{thm:lower} & \lean{exists_election_no_fairPair_distortion_le}\\
+\midrule
+Lemma~\ref{lem:cert} & \lean{toCertificate}, \lean{socialCost_le},\\
+ & \lean{Certificate.u_lt}, \lean{Certificate.x_le_mean}\\
+Lemma~\ref{lem:mean} & \lean{Certificate.mean_le}\\
+Lemma~\ref{lem:zero} & \lean{Certificate.zero_le}\\
+Lemma~\ref{lem:veto} & \lean{partial_veto}, \lean{veto}\\
+Lemma~\ref{lem:hall} & \lean{exists_matching}\\
+Lemma~\ref{lem:pair} & \lean{exists_high}, \lean{exists_pair}\\
+\eqref{eq:bad}; \eqref{eq:strong}; \eqref{eq:small}, \eqref{eq:large} & \lean{Bad}, \lean{Strong}, \lean{HasBound}\\
+Lemma~\ref{lem:strong} & \lean{exists_strong}\\
+Lemma~\ref{lem:repair} & \lean{repair}, \lean{exists_near}\\
+Lemma~\ref{lem:transition} & \lean{Certificate.integral_gap_le}, \lean{exists_threshold}, \lean{transition}\\
+Lemma~\ref{lem:descent} & \lean{exists_least_bound}, \lean{descent_run}, \lean{descent}\\
+Lemma~\ref{lem:superior} & \lean{exists_superior}\\
+Lemma~\ref{lem:undominated} & \lean{exists_undominated_pair}\\
+No election is $2^{-186}$-bad & \lean{not_bad}\\
+Pseudometric in Section~\ref{sec:lower} & \lean{starMetric}\\
+Instead of \eqref{eq:ratio} & \lean{FairPairHasDistortionAtMost.count_le}\\
+General case in Section~\ref{sec:lower} & \lean{cyclicProfile}, \lean{same_block}, \lean{next_block}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The statement of Theorem~\ref{thm:main} in Lean says that some $\eps>0$ exists. The value $2^{-186}$ is in its proof and in \lean{not_bad}. Some arguments differ in form. Lean proves Lemma~\ref{lem:hall} with the minimax theorem instead of max-flow min-cut, and the average $\frac23$ in Lemma~\ref{lem:undominated} by a calculation with finite sums. At the end of the proof of Theorem~\ref{thm:main} it takes $s$ slightly larger than $\SC_d(c)$ instead of a limit. In place of \eqref{eq:ratio} it uses an inequality between numbers of voters, without a quotient. In Lemma~\ref{lem:repair}, the fact that $J$ and $S$ are disjoint is only in the formal proof, not in the formal statement.
+
+The following is not part of the formalization:
+\begin{itemize}[leftmargin=1.8em]
+\item the remarks in the introduction on distributions of voters and on linear programs. Sections~\ref{sec:cert}--\ref{sec:contradiction} are formalized for voters with weights, but Theorem~\ref{thm:main} is stated in Lean for voters with equal weights;
+\item in Section~\ref{sec:lower}, the separate computation for nine candidates, the bound $23/9$ for arbitrary probabilities, the election with ratio $1792/671$, and the example with probabilities $\frac13$ and $\frac23$;
+\item all statements about earlier work.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\bibitem{ABP} E.~Anshelevich, O.~Bhardwaj and J.~Postl, \emph{Approximating optimal social choice under metric preferences}, in: Proceedings of the Twenty-Ninth AAAI Conference on Artificial Intelligence (AAAI 2015), 777--783. Journal version with E.~Elkind and P.~Skowron: Artificial Intelligence~264 (2018), 27--51.
+\bibitem{CFHRWY} Z.~Cai, F.~Frank, J.~Hastings, P.~Ramakrishnan, K.~Wang and Q.~Ye, \emph{Stable voting rules on the edge of optimal metric distortion}, arXiv:2609.08259v2, 2026.
+\bibitem{CGRW} Z.~Cai, D.~D.~Gao, P.~Ramakrishnan and K.~Wang, \emph{Distortion of metric voting with bounded randomness}, arXiv:2602.08871v2, 2026.
+\bibitem{CLRVW} M.~Charikar, A.~Lassota, P.~Ramakrishnan, A.~Vetta and K.~Wang, \emph{Six candidates suffice to win a voter majority}, in: Proceedings of the 57th Annual ACM Symposium on Theory of Computing (STOC 2025), 1590--1601; arXiv:2411.03390.
+\bibitem{CR} M.~Charikar and P.~Ramakrishnan, \emph{Metric distortion bounds for randomized social choice}, in: Proceedings of the 2022 Annual ACM-SIAM Symposium on Discrete Algorithms (SODA 2022), 2986--3004.
+\bibitem{CRWW} M.~Charikar, P.~Ramakrishnan, K.~Wang and H.~Wu, \emph{Breaking the metric voting distortion barrier}, J.~ACM~71 (2024), no.~6, 42:1--42:33.
+\bibitem{GHS} V.~Gkatzelis, D.~Halpern and N.~Shah, \emph{Resolving the optimal metric distortion conjecture}, in: 61st IEEE Annual Symposium on Foundations of Computer Science (FOCS 2020), 1427--1438.
+\bibitem{JP} J.~Jia and B.~Peng, \emph{Robust lottery compression for metric voting: a transfer principle for bounded randomness}, arXiv:2608.26854v1, 2026.
+\bibitem{KK1} F.~E.~Kizilkaya and D.~Kempe, \emph{Plurality veto: a simple voting rule achieving optimal metric distortion}, in: Proceedings of the Thirty-First International Joint Conference on Artificial Intelligence (IJCAI 2022), 349--355.
+\bibitem{KK2} F.~E.~Kizilkaya and D.~Kempe, \emph{Generalized veto core and a practical voting rule with optimal metric distortion}, in: Proceedings of the 24th ACM Conference on Economics and Computation (EC 2023), 913--936.
+\bibitem{Lean4} L.~de~Moura and S.~Ullrich, \emph{The Lean~4 theorem prover and programming language}, in: Automated Deduction -- CADE~28, Lecture Notes in Comput. Sci.~12699, Springer, 2021, 625--635.
+\bibitem{Mathlib} The mathlib Community, \emph{The Lean mathematical library}, in: Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), ACM, 2020, 367--381.
+\bibitem{Peters} J.~Peters, \emph{Two observations on metric distortion and Condorcet winning sets}, arXiv:2606.14144v1, 2026.
+\bibitem{SS} M.~Seddighin and S.~Seddighin, \emph{Beating metric distortion 3 by randomizing over two candidates}, arXiv:2611.39974v2, 2026.
+\end{thebibliography}
+
+\end{document}

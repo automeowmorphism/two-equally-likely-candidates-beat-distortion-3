@@ -1,0 +1,13 @@
+{
+  "challenge_module": "CoinChallenge",
+  "solution_module": "Coin",
+  "theorem_names": [
+    "MetricVoting.exists_fairPair_distortion_lt_three",
+    "MetricVoting.exists_election_no_fairPair_distortion_le"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

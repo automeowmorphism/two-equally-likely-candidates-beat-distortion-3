@@ -1,0 +1,13 @@
+name = "coin"
+defaultTargets = ["Coin"]
+
+[[require]]
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "Coin"
+
+[[lean_lib]]
+name = "CoinChallenge"
